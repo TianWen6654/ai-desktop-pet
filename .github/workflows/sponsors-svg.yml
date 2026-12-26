@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   generate:
+    if: (github.event.repository.fork != true || vars.ENABLE_SPONSORS_SYNC == 'true')
     runs-on: ubuntu-latest
     env:
       SPONSORKIT_PATREON_TOKEN: ${{ secrets.SPONSORKIT_PATREON_TOKEN }}

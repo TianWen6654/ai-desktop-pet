@@ -24,7 +24,7 @@ jobs:
   upload-translations-to-crowdin:
     # The merge of the Crowdin pull request changes the same files. Its content came from
     # Crowdin, so an upload would only send it back.
-    if: "${{ !startsWith(github.event.head_commit.message, 'chore(i18n): update translations') }}"
+    if: "${{ (github.event.repository.fork != true || vars.ENABLE_CROWDIN_SYNC == 'true') && !startsWith(github.event.head_commit.message, 'chore(i18n): update translations') }}"
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

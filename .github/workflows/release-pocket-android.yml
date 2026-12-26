@@ -72,10 +72,22 @@ jobs:
       - name: Capacitor sync
         run: pnpm -F @proj-airi/stage-pocket exec cap sync android
 
+      # Fork CI builds a debug artifact without requesting release credentials.
+      - name: Build a non-release APK
+        if: github.event.repository.fork && vars.ENABLE_ANDROID_RELEASE != 'true'
+        working-directory: apps/stage-pocket/android
+        run: |
+          bash ./gradlew :app:assembleDebug
+          mkdir -p bundle
+          cp app/build/outputs/apk/debug/app-debug.apk bundle/AIRI-debug.apk
+          echo "APK_NAME=AIRI-debug.apk" >> "$GITHUB_ENV"
+
       - name: Extract android keystore
+        if: github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true'
         run: echo "${{ secrets.CAPACITOR_ANDROID_KEYSTORE_BASE64 }}" | base64 -d > ${{ github.workspace }}/apps/stage-pocket/airi-pocket.jks
 
       - name: Build APK
+        if: github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true'
         working-directory: apps/stage-pocket/android
         run: pnpm -F @proj-airi/stage-pocket exec cap build android
         env:
@@ -85,6 +97,7 @@ jobs:
           CAPACITOR_ANDROID_KEYSTORE_ALIAS_PASSWORD: ${{ secrets.CAPACITOR_ANDROID_KEYSTORE_ALIAS_PASSWORD }}
 
       - name: Rename APK for distribution
+        if: github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true'
         env:
           RELEASE_TAG_NAME: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
@@ -113,7 +126,7 @@ jobs:
 
       - name: Upload to GitHub Releases
         id: upload-github-release
-        if: ${{ github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.build_only) }}
+        if: ${{ (github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true') && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && !inputs.build_only)) }}
         uses: softprops/action-gh-release@v2
         with:
           files: apps/stage-pocket/android/bundle/${{ env.APK_NAME }}
@@ -129,12 +142,12 @@ jobs:
         run: gh api "repos/$GITHUB_REPOSITORY/dispatches" -f event_type=mirror-release -f "client_payload[tag]=$TAG"
 
       - name: Setup butler
-        if: github.event_name == 'release'
+        if: (github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true') && github.event_name == 'release'
         uses: remarkablegames/setup-butler@v2
 
       # https://itch.io/docs/butler/pushing.html
       - name: Upload Android to itch.io
-        if: ${{ github.event_name == 'release' }}
+        if: (github.event.repository.fork != true || vars.ENABLE_ANDROID_RELEASE == 'true') && github.event_name == 'release'
         run: butler push apps/stage-pocket/android/bundle/${{ env.APK_NAME }} nekomeowww/airi:android --userversion ${{ env.VERSION }}
         env:
           BUTLER_API_KEY: ${{ secrets.GAME_PUBLISHING_ITCHIO }}

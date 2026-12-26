@@ -75,6 +75,8 @@ jobs:
   # Decides the update channel of this run, and the release IDs and the version that every build of the run shares, so
   # the installers ship the bundle that the channel serves. `.github/scripts/plan-tamagotchi-updates.ts` has the rules.
   updates:
+    # Scheduled installers need the signing identities and release store.
+    if: github.event_name != 'schedule' || github.event.repository.fork != true || vars.ENABLE_NIGHTLY_INSTALLERS == 'true'
     name: Plan Updates
     runs-on: ubuntu-latest
     outputs:

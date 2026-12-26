@@ -111,6 +111,7 @@ jobs:
       - run: cp ./apps/stage-web/dist/docs/sitemap.xml ./apps/stage-web/dist/sitemap.xml
 
       - uses: cloudflare/wrangler-action@v4
+        if: (github.event.repository.fork != true || vars.ENABLE_CLOUDFLARE_DEPLOY == 'true')
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
